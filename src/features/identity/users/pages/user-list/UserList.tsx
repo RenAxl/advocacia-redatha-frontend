@@ -60,7 +60,10 @@ export function UserList() {
   const photoUrls = useRef(new PhotoUrlRegistry());
   const requestVersion = useRef(0);
   const selectedUsers = useMemo(
-    () => users.filter((user) => user.id != null && selectedUserIds.includes(user.id)),
+    () =>
+      users.filter(
+        (user) => user.id != null && selectedUserIds.includes(user.id),
+      ),
     [users, selectedUserIds],
   );
 
@@ -71,17 +74,19 @@ export function UserList() {
   );
 
   const loadPhotos = async (loadedUsers: User[], version: number) => {
-    await Promise.all(loadedUsers.map(async (user) => {
-      if (user.id == null) return;
-      try {
-        const blob = await userService.getUserPhoto(user.id);
-        if (version !== requestVersion.current) return;
-        const photoUrl = photoUrls.current.create(blob);
-        if (photoUrl) setPhotoMap((current) => ({ ...current, [user.id!]: photoUrl }));
-      } catch {
-        // Mantém a imagem padrão quando não é possível carregar a foto.
-      }
-    }));
+    await Promise.all(
+      loadedUsers.map(async (user) => {
+        if (user.id == null) return;
+        try {
+          const blob = await userService.getUserPhoto(user.id);
+          if (version !== requestVersion.current) return;
+          const photoUrl = photoUrls.current.create(blob);
+          if (photoUrl)
+            setPhotoMap((current) => ({ ...current, [user.id!]: photoUrl }));
+        } catch {
+        }
+      }),
+    );
   };
 
   const list = async (
@@ -163,14 +168,15 @@ export function UserList() {
       accept: async () => {
         try {
           await userService.delete(user.id!);
-          setSelectedUserIds((current) => current.filter((id) => id !== user.id));
+          setSelectedUserIds((current) =>
+            current.filter((id) => id !== user.id),
+          );
           reloadFromFirstPage();
           notificationService.add({
             severity: "success",
             detail: "Usuário excluído com sucesso!",
           });
-        } catch {
-        }
+        } catch {}
       },
     });
   };
@@ -199,9 +205,7 @@ export function UserList() {
             severity: "success",
             detail: "Usuários excluídos com sucesso!",
           });
-        } catch {
-          /* interceptor */
-        }
+        } catch {}
       },
     });
   };
@@ -233,7 +237,6 @@ export function UserList() {
         detail: `Usuário ${newStatus ? "ativado" : "desativado"} com sucesso!`,
       });
     } catch {
-      /* interceptor */
     }
   };
 
@@ -250,7 +253,7 @@ export function UserList() {
           className="p-button-rounded p-button-text"
           icon="pi pi-pencil"
           aria-label="Editar usuário"
-        tooltip="Editar usuário"
+          tooltip="Editar usuário"
           tooltipOptions={{ position: "top" }}
         />
       </Link>
@@ -323,8 +326,14 @@ export function UserList() {
         rows={pagination.linesPerPage}
         loading={loading}
         columnTemplates={{
-          createdAt: (user) => user.createdAt ? new Intl.DateTimeFormat("pt-BR").format(user.createdAt) : "-",
-          updatedAt: (user) => user.updatedAt ? new Intl.DateTimeFormat("pt-BR").format(user.updatedAt) : "-",
+          createdAt: (user) =>
+            user.createdAt
+              ? new Intl.DateTimeFormat("pt-BR").format(user.createdAt)
+              : "-",
+          updatedAt: (user) =>
+            user.updatedAt
+              ? new Intl.DateTimeFormat("pt-BR").format(user.updatedAt)
+              : "-",
           active: (user) => (user.active ? "Sim" : "Não"),
           photo: (user) =>
             photoMap[user.id!] ? (

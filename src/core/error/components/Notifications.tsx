@@ -6,7 +6,8 @@ export function Notifications() {
   const toast = useRef<Toast>(null);
 
   useEffect(
-    () => notificationService.subscribe((message) => toast.current?.show(message)),
+    () =>
+      notificationService.subscribe((message) => toast.current?.show(message)),
     [],
   );
 

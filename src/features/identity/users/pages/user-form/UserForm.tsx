@@ -48,7 +48,9 @@ export function UserForm() {
     };
 
     loadUser();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [userId]);
 
   const setField = (field: "name" | "email" | "telephone", value: string) => {
@@ -140,7 +142,11 @@ export function UserForm() {
     <div className="user-form-container">
       <div className="user-card">
         {loading && <p aria-live="polite">Carregando usuário...</p>}
-        {loadFailed && <p className="text-danger" role="alert">Não foi possível carregar o usuário.</p>}
+        {loadFailed && (
+          <p className="text-danger" role="alert">
+            Não foi possível carregar o usuário.
+          </p>
+        )}
         <form onSubmit={save} noValidate>
           <fieldset disabled={loading || loadFailed || saving}>
             <div className="col-12 mb-3">
@@ -148,7 +154,9 @@ export function UserForm() {
             </div>
             <div className="row g-3 user-form-inputs">
               <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-name">Nome *</label>
+                <label className="form-label-custom" htmlFor="user-name">
+                  Nome *
+                </label>
                 <InputText
                   id="user-name"
                   placeholder="Nome"
@@ -163,12 +171,19 @@ export function UserForm() {
                   text="Informe o nome completo do usuário"
                 />
                 <Message
-                  visible={!!touched.name && !!user.name && (user.name.trim().length < 3 || user.name.trim().length > 60)}
+                  visible={
+                    !!touched.name &&
+                    !!user.name &&
+                    (user.name.trim().length < 3 ||
+                      user.name.trim().length > 60)
+                  }
                   text="O nome deve ter entre 3 e 60 caracteres"
                 />
               </div>
               <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-email">E-mail *</label>
+                <label className="form-label-custom" htmlFor="user-email">
+                  E-mail *
+                </label>
                 <InputText
                   id="user-email"
                   placeholder="E-mail"
@@ -183,12 +198,18 @@ export function UserForm() {
                   text="Informe o e-mail do usuário"
                 />
                 <Message
-                  visible={!!touched.email && !!user.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim())}
+                  visible={
+                    !!touched.email &&
+                    !!user.email &&
+                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim())
+                  }
                   text="Informe um e-mail válido"
                 />
               </div>
               <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-telephone">Telefone *</label>
+                <label className="form-label-custom" htmlFor="user-telephone">
+                  Telefone *
+                </label>
                 <InputText
                   id="user-telephone"
                   placeholder="Telefone"
@@ -207,12 +228,18 @@ export function UserForm() {
                   text="Informe o telefone do usuário"
                 />
                 <Message
-                  visible={!!touched.telephone && !!user.telephone && ![10, 11].includes(user.telephone.length)}
+                  visible={
+                    !!touched.telephone &&
+                    !!user.telephone &&
+                    ![10, 11].includes(user.telephone.length)
+                  }
                   text="Informe um telefone com DDD e 10 ou 11 dígitos"
                 />
               </div>
               <div className="col-12 col-lg-3">
-                <label className="form-label-custom" htmlFor="user-zipCode">CEP *</label>
+                <label className="form-label-custom" htmlFor="user-zipCode">
+                  CEP *
+                </label>
                 <InputText
                   id="user-zipCode"
                   placeholder="CEP"
@@ -231,12 +258,18 @@ export function UserForm() {
                   text="Informe o CEP"
                 />
                 <Message
-                  visible={!!touched.zipCode && !!user.address.zipCode && user.address.zipCode.length !== 8}
+                  visible={
+                    !!touched.zipCode &&
+                    !!user.address.zipCode &&
+                    user.address.zipCode.length !== 8
+                  }
                   text="Informe um CEP com 8 dígitos"
                 />
               </div>
               <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-street">Rua *</label>
+                <label className="form-label-custom" htmlFor="user-street">
+                  Rua *
+                </label>
                 <InputText
                   id="user-street"
                   placeholder="Rua"
@@ -251,7 +284,9 @@ export function UserForm() {
                 />
               </div>
               <div className="col-12 col-lg-3">
-                <label className="form-label-custom" htmlFor="user-number">Número *</label>
+                <label className="form-label-custom" htmlFor="user-number">
+                  Número *
+                </label>
                 <InputText
                   id="user-number"
                   placeholder="Número"
@@ -266,17 +301,26 @@ export function UserForm() {
                 />
               </div>
               <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-complement">Complemento</label>
+                <label className="form-label-custom" htmlFor="user-complement">
+                  Complemento
+                </label>
                 <InputText
                   id="user-complement"
                   placeholder="Complemento"
                   value={user.address.complement || ""}
-                  onChange={(e) => setAddressField("complement", e.target.value)}
+                  onChange={(e) =>
+                    setAddressField("complement", e.target.value)
+                  }
                   className="form-control"
                 />
               </div>
               <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-neighborhood">Bairro *</label>
+                <label
+                  className="form-label-custom"
+                  htmlFor="user-neighborhood"
+                >
+                  Bairro *
+                </label>
                 <InputText
                   id="user-neighborhood"
                   placeholder="Bairro"
@@ -296,7 +340,9 @@ export function UserForm() {
                 />
               </div>
               <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-city">Cidade *</label>
+                <label className="form-label-custom" htmlFor="user-city">
+                  Cidade *
+                </label>
                 <InputText
                   id="user-city"
                   placeholder="Cidade"
@@ -311,13 +357,17 @@ export function UserForm() {
                 />
               </div>
               <div className="col-12 col-lg-3">
-                <label className="form-label-custom" htmlFor="user-state">UF *</label>
+                <label className="form-label-custom" htmlFor="user-state">
+                  UF *
+                </label>
                 <InputText
                   id="user-state"
                   placeholder="UF"
                   maxLength={2}
                   value={user.address.state}
-                  onChange={(e) => setAddressField("state", e.target.value.toUpperCase())}
+                  onChange={(e) =>
+                    setAddressField("state", e.target.value.toUpperCase())
+                  }
                   onBlur={() => touch("state")}
                   className="form-control"
                 />
@@ -326,7 +376,11 @@ export function UserForm() {
                   text="Informe a UF"
                 />
                 <Message
-                  visible={!!touched.state && !!user.address.state && !/^[A-Z]{2}$/.test(user.address.state)}
+                  visible={
+                    !!touched.state &&
+                    !!user.address.state &&
+                    !/^[A-Z]{2}$/.test(user.address.state)
+                  }
                   text="Informe a UF com duas letras"
                 />
               </div>

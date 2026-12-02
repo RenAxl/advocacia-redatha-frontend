@@ -10,6 +10,8 @@ export const notificationService = {
 
   subscribe(listener: NotificationListener): () => void {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    return () => {
+      listeners.delete(listener);
+    };
   },
 };
