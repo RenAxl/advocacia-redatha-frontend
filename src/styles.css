@@ -1,0 +1,102 @@
+:root {
+  --app-background: #f4f6f9;
+  --app-surface: #ffffff;
+  --app-surface-alt: #f0f3f7;
+  --app-text: #24324a;
+  --app-muted: #63748a;
+  --app-border: #dce3eb;
+  --app-accent: #245e8a;
+  --app-accent-soft: #e8f1f8;
+  --app-accent-border: #c2d8e9;
+  --app-danger: #b52d3b;
+  --app-danger-soft: #fff0f1;
+  --app-shadow: 0 4px 16px rgba(36, 50, 74, 0.06);
+  --app-sidebar-width: 260px;
+  --app-navbar-height: 68px;
+  --app-sidebar-background: #162e47;
+  --app-sidebar-surface: #234667;
+  --app-sidebar-border: #2a425a;
+  --app-sidebar-text: #edf3fa;
+  --app-sidebar-muted: #a4b7cc;
+  --app-sidebar-accent: #aacde9;
+  --app-navbar-background: rgba(255, 255, 255, 0.96);
+}
+
+body {
+  margin: 0;
+  background: var(--app-background);
+  color: var(--app-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.user-card, .global-table-card { background: var(--app-surface); }
+.p-toast { max-width: calc(100vw - 32px); }
+.p-toast-detail { white-space: pre-line; }
+
+p-inputnumber.salary-input-host {
+  display: block !important;
+  width: 100% !important;
+}
+p-inputnumber.salary-input-host .p-inputnumber {
+  width: 100% !important;
+}
+p-inputnumber.salary-input-host .p-inputtext {
+  width: 100% !important;
+  height: 46px !important;
+  border-radius: 8px !important;
+}
+.table-columns-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.module-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0 22px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--app-border);
+  color: var(--app-text);
+}
+.module-page-header .module-page-eyebrow {
+  color: var(--app-muted);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+.module-page-header h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(1.6rem, 2.5vw, 2rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.module-page-header p {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.module-page-header .module-page-header-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-surface);
+  color: var(--app-accent);
+  font-size: 1.15rem;
+}
+@media (max-width: 600px) {
+  .module-page-header {
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+  }
+  .module-page-header .module-page-header-icon {
+    display: none;
+  }
+}

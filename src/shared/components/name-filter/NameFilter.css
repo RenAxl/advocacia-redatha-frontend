@@ -1,0 +1,15 @@
+.filter-container { flex: 1; min-width: 0; padding: 6px 10px; margin-bottom: 20px; border-radius: 10px; }
+.filter-form { display: flex; gap: 12px; align-items: center; }
+.filter-name-container { flex: 1; min-width: 0; display: flex; align-items: center; }
+.filter-name-container input { border: none; background: transparent; min-width: 0; font-size: 0.8rem; }
+.filter-name-container input:focus { box-shadow: none; }
+.filter-name-container input::placeholder { color: var(--app-muted); }
+.filter-search-icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 6px; background: transparent; }
+.filter-search-icon:hover { background: var(--app-surface-alt); }
+.filter-search-icon:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+.filter-search-icon img { width: 18px; height: 18px; }
+.filter-bottom-container { display: flex; }
+.btn-filter-clear { border-radius: 7px; font-size: 0.7rem; font-weight: 500; }
+.btn-filter-word { display: none; }
+@media (min-width: 1200px) { .btn-filter-word { display: inline; } }
+@media (max-width: 767px) { .filter-container { width: 100%; } }
