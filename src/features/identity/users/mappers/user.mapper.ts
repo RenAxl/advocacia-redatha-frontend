@@ -23,6 +23,8 @@ export class UserMapper {
         zipCode: dto.address?.zipCode || "",
       }),
       photoContentType: dto.photoContentType,
+      roleIds: dto.roleIds || [],
+      roles: dto.roles || [],
       createdAt: dto.createdAt,
       updatedAt: dto.updatedAt,
       createdBy: dto.createdBy,
@@ -32,34 +34,36 @@ export class UserMapper {
 
   static toInsertDTO(user: User): UserInsertDTO {
     return new UserInsertDTO({
-      name: user.name.trim(),
-      email: user.email.trim(),
+      name: user.name,
+      email: user.email,
       telephone: user.telephone.replace(/\D/g, ""),
       address: {
         ...user.address,
         zipCode: user.address.zipCode.replace(/\D/g, ""),
       },
+      roleIds: user.roleIds,
     });
   }
 
   static toUpdateDTO(user: User): UserUpdateDTO {
     return new UserUpdateDTO({
       id: user.id,
-      name: user.name.trim(),
-      email: user.email.trim(),
+      name: user.name,
+      email: user.email,
       active: user.active,
       telephone: user.telephone.replace(/\D/g, ""),
       address: {
         ...user.address,
         zipCode: user.address.zipCode.replace(/\D/g, ""),
       },
+      roleIds: user.roleIds,
     });
   }
 
   static toMeUpdateDTO(user: User): UserMeUpdateDTO {
     return new UserMeUpdateDTO({
-      name: user.name.trim(),
-      email: user.email.trim(),
+      name: user.name,
+      email: user.email,
       telephone: user.telephone.replace(/\D/g, ""),
       address: {
         ...user.address,

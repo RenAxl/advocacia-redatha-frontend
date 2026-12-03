@@ -8,6 +8,8 @@ export class User {
   active = true;
   telephone = "";
   address = new Address();
+  roleIds: number[] = [];
+  roles: string[] = [];
   photo?: unknown;
   photoContentType?: string;
   createdAt?: Date;

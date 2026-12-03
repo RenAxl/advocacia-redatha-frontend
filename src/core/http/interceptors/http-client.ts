@@ -26,7 +26,11 @@ httpClient.interceptors.response.use(
             data = undefined;
           }
         }
-        detail =
+        detail = error.response?.status === 401
+          ? "A API exige autenticação para acessar estes dados (HTTP 401)."
+          : error.response?.status === 403
+          ? "Você não tem permissão para realizar esta operação (HTTP 403)."
+          :
           data?.errors?.map((item) => item.message).join("\n") ||
           data?.message ||
           data?.error ||

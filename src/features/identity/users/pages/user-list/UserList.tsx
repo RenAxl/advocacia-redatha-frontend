@@ -21,10 +21,10 @@ import { userService } from "../../services/user.service";
 import "./UserList.css";
 
 const availableFields: DataTableColumn[] = [
-  { field: "name", label: "Nome", sortable: true },
-  { field: "email", label: "E-mail", sortable: true },
-  { field: "telephone", label: "Telefone", sortable: true },
-  { field: "active", label: "Ativo", sortable: true },
+  { field: "name", label: "Nome" },
+  { field: "email", label: "E-mail" },
+  { field: "telephone", label: "Telefone" },
+  { field: "active", label: "Ativo" },
   { field: "address.street", label: "Rua" },
   { field: "address.number", label: "Número" },
   { field: "address.complement", label: "Complemento" },
@@ -35,8 +35,8 @@ const availableFields: DataTableColumn[] = [
   { field: "photo", label: "Foto" },
   { field: "createdBy", label: "Criado por" },
   { field: "updatedBy", label: "Atualizado por" },
-  { field: "createdAt", label: "Data cadastro", sortable: true },
-  { field: "updatedAt", label: "Data atualização", sortable: true },
+  { field: "createdAt", label: "Data cadastro" },
+  { field: "updatedAt", label: "Data atualização" },
 ];
 
 export function UserList() {
@@ -44,8 +44,10 @@ export function UserList() {
   const [pagination, setPagination] = useState(new Pagination());
   const [totalElements, setTotalElements] = useState(0);
   const [filterName, setFilterName] = useState("");
+  const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [fieldCustomizationVisible, setFieldCustomizationVisible] =
     useState(false);
   const [visibleFields, setVisibleFields] = useState([
@@ -59,13 +61,6 @@ export function UserList() {
   const [photoMap, setPhotoMap] = useState<Record<number, string>>({});
   const photoUrls = useRef(new PhotoUrlRegistry());
   const requestVersion = useRef(0);
-  const selectedUsers = useMemo(
-    () =>
-      users.filter(
-        (user) => user.id != null && selectedUserIds.includes(user.id),
-      ),
-    [users, selectedUserIds],
-  );
 
   const visibleTableColumns = useMemo(
     () =>
@@ -83,8 +78,7 @@ export function UserList() {
           const photoUrl = photoUrls.current.create(blob);
           if (photoUrl)
             setPhotoMap((current) => ({ ...current, [user.id!]: photoUrl }));
-        } catch {
-        }
+        } catch {}
       }),
     );
   };
@@ -96,6 +90,7 @@ export function UserList() {
     const version = ++requestVersion.current;
     photoUrls.current.clear();
     setPhotoMap({});
+    setLoadError(false);
     setLoading(true);
     try {
       const data = await userService.list(currentPagination, currentFilter);
@@ -103,11 +98,18 @@ export function UserList() {
       const loadedUsers = UserMapper.toModelList(data.content);
       setUsers(loadedUsers);
       setTotalElements(data.totalElements);
+      setSelectedUsers(
+        loadedUsers.filter(
+          (user) => user.id != null && selectedUserIds.includes(user.id),
+        ),
+      );
       void loadPhotos(loadedUsers, version);
     } catch {
       if (version === requestVersion.current) {
+        setLoadError(true);
         setUsers([]);
         setTotalElements(0);
+        setSelectedUsers([]);
       }
     } finally {
       if (version === requestVersion.current) setLoading(false);
@@ -115,7 +117,7 @@ export function UserList() {
   };
 
   useEffect(() => {
-    void list(new Pagination());
+    list(new Pagination());
     return () => {
       requestVersion.current++;
       photoUrls.current.clear();
@@ -171,6 +173,9 @@ export function UserList() {
           setSelectedUserIds((current) =>
             current.filter((id) => id !== user.id),
           );
+          setSelectedUsers((current) =>
+            current.filter((item) => item.id !== user.id),
+          );
           reloadFromFirstPage();
           notificationService.add({
             severity: "success",
@@ -182,6 +187,7 @@ export function UserList() {
   };
 
   const onSelectionChange = (currentUsers: User[]) => {
+    setSelectedUsers(currentUsers);
     const idsOutsidePage = selectedUserIds.filter(
       (id) => !users.some((user) => user.id === id),
     );
@@ -200,6 +206,7 @@ export function UserList() {
         try {
           await userService.deleteAll(ids);
           setSelectedUserIds([]);
+          setSelectedUsers([]);
           reloadFromFirstPage();
           notificationService.add({
             severity: "success",
@@ -236,8 +243,7 @@ export function UserList() {
         severity: "success",
         detail: `Usuário ${newStatus ? "ativado" : "desativado"} com sucesso!`,
       });
-    } catch {
-    }
+    } catch {}
   };
 
   const loadUsersForExport = (
@@ -252,7 +258,6 @@ export function UserList() {
         <Button
           className="p-button-rounded p-button-text"
           icon="pi pi-pencil"
-          aria-label="Editar usuário"
           tooltip="Editar usuário"
           tooltipOptions={{ position: "top" }}
         />
@@ -260,7 +265,6 @@ export function UserList() {
       <Button
         className="p-button-rounded p-button-text p-button-danger"
         icon="pi pi-trash"
-        aria-label="Excluir usuário"
         tooltip="Excluir usuário"
         tooltipOptions={{ position: "top" }}
         onClick={() => deleteUser(user)}
@@ -268,7 +272,6 @@ export function UserList() {
       <Button
         className="p-button-rounded p-button-text p-button-warning"
         icon={user.active ? "pi pi-ban" : "pi pi-check"}
-        aria-label="Ativar ou desativar usuário"
         tooltip="Ativar / Desativar Usuário"
         tooltipOptions={{ position: "top" }}
         onClick={() => toggleActive(user)}
@@ -276,7 +279,6 @@ export function UserList() {
       <Button
         className="p-button-rounded p-button-text"
         icon="pi pi-eye"
-        aria-label="Detalhamento do usuário"
         tooltip="Detalhamento do usuário"
         tooltipOptions={{ position: "top" }}
         onClick={() => openDetails(user)}
@@ -318,8 +320,8 @@ export function UserList() {
 
       <DataTable
         records={users}
-        showSelection
         pagination={pagination}
+        showSelection
         columns={visibleTableColumns}
         selectedRecords={selectedUsers}
         totalRecords={totalElements}
@@ -355,7 +357,11 @@ export function UserList() {
         exportFileName="usuarios"
         exportPagination={pagination}
         exportLoadRecords={loadUsersForExport}
-        emptyMessage="Nenhum usuário encontrado."
+        emptyMessage={
+          loadError
+            ? "Não foi possível carregar os usuários. Verifique a conexão com a API e as permissões de acesso."
+            : "Nenhum usuário encontrado."
+        }
         onLazyLoad={changePage}
         onSelectedRecordsChange={onSelectionChange}
         onColumnsButtonClick={() => setFieldCustomizationVisible(true)}

@@ -35,6 +35,20 @@
   text-align: center;
 }
 
+.role-chip {
+  display: inline-flex;
+  width: fit-content;
+  margin-right: 8px;
+  margin-bottom: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--app-surface-alt);
+  color: var(--app-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
 .photo strong {
   display: flex;
   align-items: center;

@@ -7,7 +7,8 @@ export class UserUpdateDTO {
   active = true;
   telephone = "";
   address = new AddressDTO();
-  
+  roleIds: number[] = [];
+
   constructor(user?: Partial<UserUpdateDTO>) {
     if (user != null) Object.assign(this, user);
   }

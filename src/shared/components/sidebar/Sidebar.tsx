@@ -37,6 +37,12 @@ export function Sidebar({ collapsed = false }: { collapsed?: boolean }) {
               <span>Usuários</span>
             </NavLink>
           </li>
+          <li className="treeview">
+            <NavLink to="/roles" className="d-flex align-items-center nav-link px-3">
+              <i className="fa-solid fa-user-shield me-2" aria-hidden="true" />
+              <span>Perfis</span>
+            </NavLink>
+          </li>
         </ul>
       </nav>
       <div className="sidebar-footer">

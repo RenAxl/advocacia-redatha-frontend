@@ -1,17 +1,23 @@
 import { FormEvent, useEffect, useState } from "react";
 import { InputText } from "primereact/inputtext";
+import { MultiSelect } from "primereact/multiselect";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Pagination } from "../../../../../core/models/Pagination";
 import { notificationService } from "../../../../../core/error/services/notification.service";
 import { Message } from "../../../../../shared/components/message/Message";
 import { UserMapper } from "../../mappers/user.mapper";
 import { User } from "../../models/User";
 import { userService } from "../../services/user.service";
+import { Role } from "../../../roles/models/Role";
+import { RoleMapper } from "../../../roles/mappers/role.mapper";
+import { roleService } from "../../../roles/services/role.service";
 import "./UserForm.css";
 
 type FieldName =
   | "name"
   | "email"
   | "telephone"
+  | "roleIds"
   | "zipCode"
   | "street"
   | "number"
@@ -21,36 +27,34 @@ type FieldName =
 
 export function UserForm() {
   const [user, setUser] = useState(new User());
+  const [roles, setRoles] = useState<Role[]>([]);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const navigate = useNavigate();
   const { userId } = useParams();
-  const [loading, setLoading] = useState(Boolean(userId));
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    setUser(new User());
-    setTouched({});
-    setLoadFailed(false);
-    setLoading(Boolean(userId));
+    const loadRoles = async () => {
+      try {
+        const pagination = new Pagination(0, 100, "ASC", "authority");
+        const data = await roleService.list(pagination, "");
+        setRoles(RoleMapper.toModelList(data.content));
+      } catch {
+        // O interceptor HTTP já exibe a mensagem equivalente ao Angular.
+      }
+    };
 
     const loadUser = async () => {
       if (!userId) return;
       try {
         const data = await userService.findById(userId);
-        if (!cancelled) setUser(UserMapper.toModel(data));
+        setUser(UserMapper.toModel(data));
       } catch {
-        if (!cancelled) setLoadFailed(true);
-      } finally {
-        if (!cancelled) setLoading(false);
+        // O interceptor HTTP já exibe a mensagem equivalente ao Angular.
       }
     };
 
+    loadRoles();
     loadUser();
-    return () => {
-      cancelled = true;
-    };
   }, [userId]);
 
   const setField = (field: "name" | "email" | "telephone", value: string) => {
@@ -64,26 +68,25 @@ export function UserForm() {
   };
 
   const touch = (field: FieldName) => setTouched({ ...touched, [field]: true });
-  const required = (value?: string) => !value?.trim();
+  const required = (value?: string) => !value;
   const invalid =
     required(user.name) ||
-    user.name.trim().length < 3 ||
-    user.name.trim().length > 60 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim()) ||
-    ![10, 11].includes(user.telephone.replace(/\D/g, "").length) ||
+    user.name.length < 5 ||
+    required(user.email) ||
+    user.telephone.replace(/\D/g, "").length !== 11 ||
+    user.roleIds.length === 0 ||
     user.address.zipCode.replace(/\D/g, "").length !== 8 ||
     required(user.address.street) ||
     required(user.address.number) ||
     required(user.address.neighborhood) ||
     required(user.address.city) ||
-    !/^[A-Z]{2}$/.test(user.address.state);
+    required(user.address.state);
 
   const formatTelephone = (value: string) => {
     const digits = value.replace(/\D/g, "").slice(0, 11);
     if (digits.length <= 2) return digits ? `(${digits}` : "";
     if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-    const prefixEnd = digits.length === 10 ? 6 : 7;
-    return `(${digits.slice(0, 2)}) ${digits.slice(2, prefixEnd)}-${digits.slice(prefixEnd)}`;
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
   };
 
   const formatZipCode = (value: string) => {
@@ -95,12 +98,12 @@ export function UserForm() {
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (loading || loadFailed || saving) return;
     if (invalid) {
       setTouched({
         name: true,
         email: true,
         telephone: true,
+        roleIds: true,
         zipCode: true,
         street: true,
         number: true,
@@ -111,7 +114,6 @@ export function UserForm() {
       return;
     }
 
-    setSaving(true);
     try {
       if (user.id != null) {
         await userService.update(UserMapper.toUpdateDTO(user));
@@ -125,13 +127,12 @@ export function UserForm() {
         navigate("/users/");
         notificationService.add({
           severity: "success",
-          detail: "Usuário cadastrado com sucesso!",
+          detail:
+            "Usuário cadastrado com sucesso!. Para ativar a conta acesse o E-mail cadastrado",
         });
       }
     } catch {
       // O erro já foi tratado pelo interceptor.
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -141,268 +142,205 @@ export function UserForm() {
   return (
     <div className="user-form-container">
       <div className="user-card">
-        {loading && <p aria-live="polite">Carregando usuário...</p>}
-        {loadFailed && (
-          <p className="text-danger" role="alert">
-            Não foi possível carregar o usuário.
-          </p>
-        )}
         <form onSubmit={save} noValidate>
-          <fieldset disabled={loading || loadFailed || saving}>
-            <div className="col-12 mb-3">
-              <h1>Dados do Usuário</h1>
+          <div className="col-12 mb-3">
+            <h1>Dados do Usuário</h1>
+          </div>
+          <div className="row g-3 user-form-inputs">
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">Nome *</label>
+              <InputText
+                placeholder="Nome"
+                value={user.name}
+                onChange={(e) => setField("name", e.target.value)}
+                onBlur={() => touch("name")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("name", user.name)}
+                text="Informe o nome completo do usuário"
+              />
+              <Message
+                visible={!!touched.name && !!user.name && user.name.length < 5}
+                text={`Mínimo de 5 caracteres. Você digitou apenas ${user.name.length}`}
+              />
             </div>
-            <div className="row g-3 user-form-inputs">
-              <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-name">
-                  Nome *
-                </label>
-                <InputText
-                  id="user-name"
-                  placeholder="Nome"
-                  value={user.name}
-                  maxLength={60}
-                  onChange={(e) => setField("name", e.target.value)}
-                  onBlur={() => touch("name")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("name", user.name)}
-                  text="Informe o nome completo do usuário"
-                />
-                <Message
-                  visible={
-                    !!touched.name &&
-                    !!user.name &&
-                    (user.name.trim().length < 3 ||
-                      user.name.trim().length > 60)
-                  }
-                  text="O nome deve ter entre 3 e 60 caracteres"
-                />
-              </div>
-              <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-email">
-                  E-mail *
-                </label>
-                <InputText
-                  id="user-email"
-                  placeholder="E-mail"
-                  type="email"
-                  value={user.email}
-                  onChange={(e) => setField("email", e.target.value)}
-                  onBlur={() => touch("email")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("email", user.email)}
-                  text="Informe o e-mail do usuário"
-                />
-                <Message
-                  visible={
-                    !!touched.email &&
-                    !!user.email &&
-                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.email.trim())
-                  }
-                  text="Informe um e-mail válido"
-                />
-              </div>
-              <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-telephone">
-                  Telefone *
-                </label>
-                <InputText
-                  id="user-telephone"
-                  placeholder="Telefone"
-                  value={formatTelephone(user.telephone)}
-                  onChange={(e) =>
-                    setField(
-                      "telephone",
-                      e.target.value.replace(/\D/g, "").slice(0, 11),
-                    )
-                  }
-                  onBlur={() => touch("telephone")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("telephone", user.telephone)}
-                  text="Informe o telefone do usuário"
-                />
-                <Message
-                  visible={
-                    !!touched.telephone &&
-                    !!user.telephone &&
-                    ![10, 11].includes(user.telephone.length)
-                  }
-                  text="Informe um telefone com DDD e 10 ou 11 dígitos"
-                />
-              </div>
-              <div className="col-12 col-lg-3">
-                <label className="form-label-custom" htmlFor="user-zipCode">
-                  CEP *
-                </label>
-                <InputText
-                  id="user-zipCode"
-                  placeholder="CEP"
-                  value={formatZipCode(user.address.zipCode)}
-                  onChange={(e) =>
-                    setAddressField(
-                      "zipCode",
-                      e.target.value.replace(/\D/g, "").slice(0, 8),
-                    )
-                  }
-                  onBlur={() => touch("zipCode")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("zipCode", user.address.zipCode)}
-                  text="Informe o CEP"
-                />
-                <Message
-                  visible={
-                    !!touched.zipCode &&
-                    !!user.address.zipCode &&
-                    user.address.zipCode.length !== 8
-                  }
-                  text="Informe um CEP com 8 dígitos"
-                />
-              </div>
-              <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-street">
-                  Rua *
-                </label>
-                <InputText
-                  id="user-street"
-                  placeholder="Rua"
-                  value={user.address.street}
-                  onChange={(e) => setAddressField("street", e.target.value)}
-                  onBlur={() => touch("street")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("street", user.address.street)}
-                  text="Informe a rua do usuário"
-                />
-              </div>
-              <div className="col-12 col-lg-3">
-                <label className="form-label-custom" htmlFor="user-number">
-                  Número *
-                </label>
-                <InputText
-                  id="user-number"
-                  placeholder="Número"
-                  value={user.address.number}
-                  onChange={(e) => setAddressField("number", e.target.value)}
-                  onBlur={() => touch("number")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("number", user.address.number)}
-                  text="Informe o número"
-                />
-              </div>
-              <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-complement">
-                  Complemento
-                </label>
-                <InputText
-                  id="user-complement"
-                  placeholder="Complemento"
-                  value={user.address.complement || ""}
-                  onChange={(e) =>
-                    setAddressField("complement", e.target.value)
-                  }
-                  className="form-control"
-                />
-              </div>
-              <div className="col-12 col-lg-6">
-                <label
-                  className="form-label-custom"
-                  htmlFor="user-neighborhood"
-                >
-                  Bairro *
-                </label>
-                <InputText
-                  id="user-neighborhood"
-                  placeholder="Bairro"
-                  value={user.address.neighborhood}
-                  onChange={(e) =>
-                    setAddressField("neighborhood", e.target.value)
-                  }
-                  onBlur={() => touch("neighborhood")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage(
-                    "neighborhood",
-                    user.address.neighborhood,
-                  )}
-                  text="Informe o bairro"
-                />
-              </div>
-              <div className="col-12 col-lg-6">
-                <label className="form-label-custom" htmlFor="user-city">
-                  Cidade *
-                </label>
-                <InputText
-                  id="user-city"
-                  placeholder="Cidade"
-                  value={user.address.city}
-                  onChange={(e) => setAddressField("city", e.target.value)}
-                  onBlur={() => touch("city")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("city", user.address.city)}
-                  text="Informe a cidade"
-                />
-              </div>
-              <div className="col-12 col-lg-3">
-                <label className="form-label-custom" htmlFor="user-state">
-                  UF *
-                </label>
-                <InputText
-                  id="user-state"
-                  placeholder="UF"
-                  maxLength={2}
-                  value={user.address.state}
-                  onChange={(e) =>
-                    setAddressField("state", e.target.value.toUpperCase())
-                  }
-                  onBlur={() => touch("state")}
-                  className="form-control"
-                />
-                <Message
-                  visible={requiredMessage("state", user.address.state)}
-                  text="Informe a UF"
-                />
-                <Message
-                  visible={
-                    !!touched.state &&
-                    !!user.address.state &&
-                    !/^[A-Z]{2}$/.test(user.address.state)
-                  }
-                  text="Informe a UF com duas letras"
-                />
-              </div>
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">E-mail *</label>
+              <InputText
+                placeholder="E-mail"
+                type="email"
+                value={user.email}
+                onChange={(e) => setField("email", e.target.value)}
+                onBlur={() => touch("email")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("email", user.email)}
+                text="Informe o e-mail do usuário"
+              />
             </div>
-            <div className="user-form-buttons mt-4">
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">Telefone *</label>
+              <InputText
+                placeholder="Telefone"
+                value={formatTelephone(user.telephone)}
+                onChange={(e) =>
+                  setField(
+                    "telephone",
+                    e.target.value.replace(/\D/g, "").slice(0, 11),
+                  )
+                }
+                onBlur={() => touch("telephone")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("telephone", user.telephone)}
+                text="Informe o telefone do usuário"
+              />
+            </div>
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">Perfis *</label>
+              <MultiSelect
+                value={user.roleIds}
+                options={roles}
+                optionLabel="authority"
+                optionValue="id"
+                placeholder="Selecione os perfis"
+                className="w-100"
+                style={{ width: "100%" }}
+                onChange={(event) =>
+                  setUser(new User({ ...user, roleIds: event.value || [] }))
+                }
+                onBlur={() => touch("roleIds")}
+              />
+              <Message
+                visible={!!touched.roleIds && user.roleIds.length === 0}
+                text="Informe pelo menos um perfil"
+              />
+            </div>
+            <div className="col-12 col-lg-3">
+              <label className="form-label-custom">CEP *</label>
+              <InputText
+                placeholder="CEP"
+                value={formatZipCode(user.address.zipCode)}
+                onChange={(e) =>
+                  setAddressField(
+                    "zipCode",
+                    e.target.value.replace(/\D/g, "").slice(0, 8),
+                  )
+                }
+                onBlur={() => touch("zipCode")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("zipCode", user.address.zipCode)}
+                text="Informe o CEP"
+              />
+            </div>
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">Rua *</label>
+              <InputText
+                placeholder="Rua"
+                value={user.address.street}
+                onChange={(e) => setAddressField("street", e.target.value)}
+                onBlur={() => touch("street")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("street", user.address.street)}
+                text="Informe a rua do usuário"
+              />
+            </div>
+            <div className="col-12 col-lg-3">
+              <label className="form-label-custom">Número *</label>
+              <InputText
+                placeholder="Número"
+                value={user.address.number}
+                onChange={(e) => setAddressField("number", e.target.value)}
+                onBlur={() => touch("number")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("number", user.address.number)}
+                text="Informe o número"
+              />
+            </div>
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">Complemento</label>
+              <InputText
+                placeholder="Complemento"
+                value={user.address.complement || ""}
+                onChange={(e) => setAddressField("complement", e.target.value)}
+                className="form-control"
+              />
+            </div>
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">Bairro *</label>
+              <InputText
+                placeholder="Bairro"
+                value={user.address.neighborhood}
+                onChange={(e) =>
+                  setAddressField("neighborhood", e.target.value)
+                }
+                onBlur={() => touch("neighborhood")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage(
+                  "neighborhood",
+                  user.address.neighborhood,
+                )}
+                text="Informe o bairro"
+              />
+            </div>
+            <div className="col-12 col-lg-6">
+              <label className="form-label-custom">Cidade *</label>
+              <InputText
+                placeholder="Cidade"
+                value={user.address.city}
+                onChange={(e) => setAddressField("city", e.target.value)}
+                onBlur={() => touch("city")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("city", user.address.city)}
+                text="Informe a cidade"
+              />
+            </div>
+            <div className="col-12 col-lg-3">
+              <label className="form-label-custom">UF *</label>
+              <InputText
+                placeholder="UF"
+                maxLength={2}
+                value={user.address.state}
+                onChange={(e) => setAddressField("state", e.target.value)}
+                onBlur={() => touch("state")}
+                className="form-control"
+              />
+              <Message
+                visible={requiredMessage("state", user.address.state)}
+                text="Informe a UF"
+              />
+            </div>
+          </div>
+          <div className="user-form-buttons mt-4">
+            <button
+              type="submit"
+              disabled={invalid}
+              className="btn btn-primary user-form-button"
+            >
+              SALVAR
+            </button>
+            <Link to="/users/">
               <button
-                type="submit"
-                disabled={invalid || loading || loadFailed || saving}
-                className="btn btn-primary user-form-button"
+                type="button"
+                className="btn btn-outline-danger user-form-button"
               >
-                {saving ? "SALVANDO..." : "SALVAR"}
+                CANCELAR
               </button>
-              <Link to="/users/">
-                <button
-                  type="button"
-                  className="btn btn-outline-danger user-form-button"
-                >
-                  CANCELAR
-                </button>
-              </Link>
-            </div>
-          </fieldset>
+            </Link>
+          </div>
         </form>
       </div>
     </div>

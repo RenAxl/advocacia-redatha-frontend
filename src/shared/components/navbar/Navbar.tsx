@@ -8,6 +8,7 @@ interface NavbarProps {
 
 export function Navbar({ sidebarCollapsed, onSidebarToggle }: NavbarProps) {
   const { pathname } = useLocation();
+  const pageName = pathname.startsWith("/roles") ? "Perfis" : "Usuários";
   const pageAction = pathname.includes("/create") ? "Cadastrar" : pathname.endsWith("/edit") ? "Editar" : "";
 
   return (
@@ -31,7 +32,7 @@ export function Navbar({ sidebarCollapsed, onSidebarToggle }: NavbarProps) {
         <div className="navbar-context" aria-label="Página atual">
           <span className="navbar-context-label">Escritório</span>
           <i className="fa-solid fa-chevron-right" aria-hidden="true" />
-          <span className="navbar-page-name">Usuários</span>
+          <span className="navbar-page-name">{pageName}</span>
           {pageAction && <span className="navbar-page-action">{pageAction}</span>}
         </div>
         <span className="user-caption ms-auto">Advocacia Redatha</span>

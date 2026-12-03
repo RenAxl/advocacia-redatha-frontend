@@ -118,6 +118,18 @@ export function UserDetailsModal({
             <span>CEP</span>
             <strong>{value(user.address.zipCode)}</strong>
           </div>
+          <div className="wide">
+            <span>Perfis</span>
+            {user.roles.length > 0 ? (
+              user.roles.map((role) => (
+                <strong className="role-chip" key={role}>
+                  {role}
+                </strong>
+              ))
+            ) : (
+              <strong>-</strong>
+            )}
+          </div>
           <div className="wide photo">
             <span>Foto</span>
             <strong>
